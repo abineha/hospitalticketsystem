@@ -6,14 +6,17 @@ import { useRouter } from "next/navigation";
 
 import { createTicket } from "@/actions/ticket.actions";
 
+import { toast } from 'sonner';
+
 
 const NewTicketPage = () => {
     const [state, formAction] = useActionState(createTicket, {success: false, message: ''});
 
     const router = useRouter();
-    
+
     useEffect(() => {
         if(state.success){
+            toast.success('Ticket submitted successfully!');
             router.push('/tickets');
         }
     }, [state.success, router]);

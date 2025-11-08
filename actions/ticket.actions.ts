@@ -58,3 +58,23 @@ export async function createTicket(prevState: {success: boolean; message: String
   }
 
 }
+
+export async function getTickets() {
+    try {
+        const tickets = await prisma.ticket.findMany({
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+
+        logEvent('Fetched ticket list', 'ticket', {count: tickets.length}, 'info');
+
+        return tickets;
+
+    } catch (error) {
+        logEvent('Error fetching tickets', 'ticket', {}, 'error', error);
+        
+        return [];
+
+    }
+}

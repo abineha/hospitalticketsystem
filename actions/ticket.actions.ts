@@ -2,6 +2,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/db/prisma";
 import { revalidatePath } from "next/cache";
+import { logEvent } from "@/utils/sentry";
 
 export async function createTicket(prevState: {success: boolean; message: String}, formData: FormData): Promise<{success: boolean; message: string}> {
   try {
@@ -12,7 +13,13 @@ export async function createTicket(prevState: {success: boolean; message: String
     const priority = formData.get('priority') as string;
 
     if(!subject || !description || !priority) {
-        Sentry.captureMessage('Validation Error: Missing fields in ticket creation', 'warning');
+        logEvent(
+            'Valisation Error: Missing fields in ticket creation', 
+            'ticket', 
+            {subject, description, priority}, 
+            'warning'
+        );
+
         return { success: false, message: 'All fields are required' };
     }
 
@@ -23,22 +30,31 @@ export async function createTicket(prevState: {success: boolean; message: String
       }
     });
 
-    Sentry.addBreadcrumb({
-        category: 'ticket',
-        message: `Ticket created with ID: ${ticket.id}`,
-        level: 'info',
-    });
+    logEvent(
+        `Ticket created successfully: ID ${ticket.id}`, 
+        'ticket', 
+        {ticketId: ticket.id}, 
+        'info'
+    );
 
-    Sentry.captureMessage(`Ticket created successfully with ID: ${ticket.id}`);
     revalidatePath('/tickets');
 
     return { success: true, message: 'Ticket created successfully' };
 
   } catch (error) {
-    Sentry.captureException(error as Error, {
-        extra: { formData: Object.fromEntries(formData.entries()) },
-  });
-    return { success: false, message: 'An error occured while creating the ticket' };
+        logEvent(
+            'An error occurred while creating a ticket', 'ticket', 
+            {
+                formData: Object.fromEntries(formData.entries()),
+            }, 
+            'error',
+            error,
+        );
+    
+    return { 
+        success: false, 
+        message: 'An error occured while creating the ticket' 
+    };
   }
 
 }

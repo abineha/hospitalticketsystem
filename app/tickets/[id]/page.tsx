@@ -1,23 +1,24 @@
-import { getTicketById } from "@/actions/ticket.actions";
-import { logEvent } from "@/utils/sentry";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import {getPriorityClass} from "@/utils/ui";
+import { getTicketById } from '@/actions/ticket.actions';
+import { logEvent } from '@/utils/sentry';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getPriorityClass } from '@/utils/ui';
+import CloseTicketButton from '@/components/CloseTicketButton';
 
 const TicketDetailsPage = async (props: {
-    params: Promise<{id: string}>  
+  params: Promise<{ id: string }>;
 }) => {
+  const { id } = await props.params;
+  const ticket = await getTicketById(id);
 
-    const { id } = await props.params;
-    const ticket = await getTicketById(id);
+  if (!ticket) {
+    notFound();
+  }
 
-    if(!ticket) {
-        notFound();
-    }
+  logEvent('Viewing ticket details', 'ticket', { ticketId: ticket.id }, 'info');
 
-    logEvent('Viewing ticket details', 'ticket', {ticketId: id}, 'info');
-
-    return (<div className='min-h-screen bg-blue-50 p-8'>
+  return (
+    <div className='min-h-screen bg-blue-50 p-8'>
       <div className='max-w-2xl mx-auto bg-white rounded-lg shadow border border-gray-200 p-8 space-y-6'>
         <h1 className='text-3xl font-bold text-blue-600'>{ticket.subject}</h1>
 
@@ -43,8 +44,15 @@ const TicketDetailsPage = async (props: {
           ← Back to Tickets
         </Link>
 
+        {ticket.status !== 'Closed' && (
+          <CloseTicketButton
+            ticketId={ticket.id}
+            isClosed={ticket.status === 'Closed'}
+          />
+        )}
       </div>
-    </div>);
+    </div>
+  );
 };
 
 export default TicketDetailsPage;
